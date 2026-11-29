@@ -20,13 +20,24 @@ rewrite of the original Python [MicMute](https://github.com/madbeat14/MicMute).
 - **Run on startup** - Windows Task Scheduler with registry fallback
 - **Theme detection** - follows Windows light/dark mode, and samples the desktop
   behind the overlay for `Auto` icon colour
-- **Portable** - one executable, no installer
+- **Portable or installed** - one executable, plus MSI and NSIS installers
 
 ## Installation
 
-Download `micmute-gpui.exe` from the
+Download the latest build from the
 [Releases](https://github.com/madbeat14/MicMute-RS-GPUI/releases) page, or build
 it yourself (below). Windows 10/11 x64 is required.
+
+| File | Description |
+|---|---|
+| `MicMuteRs-GPUI_<version>_x64-setup.exe` | **Recommended.** Per-user NSIS installer. No admin rights needed; installs to `%LOCALAPPDATA%\Programs\MicMuteRs GPUI` with a Start Menu shortcut and an Add/Remove Programs entry. Silent: `/S`, custom directory: `/D=<dir>`. |
+| `MicMuteRs-GPUI_<version>_x64_en-US.msi` | Per-machine WiX MSI for managed deployments. Installs to `Program Files\MicMuteRs GPUI` and needs elevation. |
+| `micmute-gpui.exe` | Portable single executable - run it from anywhere, no installer. |
+| `MicMuteRs.sha256` | SHA-256 checksums of the files above. |
+
+Both installers keep their files, shortcuts and uninstall entries separate from
+the Tauri `MicMuteRs` package, so the two builds can be installed side by side.
+User settings stay in `%LOCALAPPDATA%\MicMute` and are not removed on uninstall.
 
 ### Build from source
 
@@ -40,6 +51,33 @@ cargo build --release
 ```
 
 The executable is `target/release/micmute-gpui.exe`.
+
+### Build installers
+
+The MSI (WiX 3.14) and the NSIS setup are built from the release executable; the
+version is read from `Cargo.toml`.
+
+```powershell
+cargo build --release
+.\installer\build-installers.ps1            # both installers
+.\installer\build-installers.ps1 -SkipMsi   # NSIS setup only
+.\installer\build-installers.ps1 -SkipNsis  # MSI only
+```
+
+Output:
+
+```
+target\release\bundle\msi\MicMuteRs-GPUI_<version>_x64_en-US.msi
+target\release\bundle\nsis\MicMuteRs-GPUI_<version>_x64-setup.exe
+```
+
+Toolchain lookup order (nothing is installed automatically):
+
+- **WiX 3.14** - `$env:WIX` (with or without a `bin` subdirectory),
+  `candle.exe` on `PATH`, `%LOCALAPPDATA%\tauri\WixTools314`
+- **NSIS 3** - `$env:NSIS_DIR`, `makensis.exe` on `PATH`,
+  `%ProgramFiles(x86)%\NSIS`, `%ProgramFiles%\NSIS`,
+  `%LOCALAPPDATA%\tauri\NSIS`
 
 ## Usage
 

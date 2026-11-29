@@ -29,6 +29,12 @@ Initial native GPUI port of MicMute-RS-Tauri.
 - Audio feedback (beep or custom sound), volume, mute/unmute beep frequency,
   duration and count; previews apply the current settings draft.
 - Run on startup via Task Scheduler with registry fallback; AFK auto-mute.
+- WiX 3.14 MSI (`installer/wix/main.wxs`) and NSIS 3 setup
+  (`installer/nsis/installer.nsi`) built by `installer/build-installers.ps1`;
+  both close a running instance, register their own uninstall entry and only
+  remove the shared `MicMuteStartup` scheduled task when it launches their own
+  installation. The release workflow downloads WiX 3.14 (SHA-256 verified),
+  installs NSIS with Chocolatey and uploads both packages.
 - External mute detection, default-device following, COM reconnection and
   automatic controller recovery in the audio worker.
 - Deferred native Win32 worker (FIFO) for popup styling, click-through, bounds
@@ -52,7 +58,4 @@ Initial native GPUI port of MicMute-RS-Tauri.
 
 ### Known gaps
 
-- No installer/MSI packages (portable `micmute-gpui.exe` only).
-- Hotkey rows do not include Tauri's alternate-key dropdown; Record/Clear and
-  the current VK name are provided.
 - Diagnostics binaries from the Tauri repo are not ported.

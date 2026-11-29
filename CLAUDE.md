@@ -18,6 +18,10 @@ cargo build --release          # target/release/micmute-gpui.exe
 cargo clippy --all-targets     # keep at zero warnings
 cargo test
 
+# MSI (WiX 3.14) + NSIS setup from the release exe, into target\release\bundle\
+# (-SkipMsi / -SkipNsis to build only one)
+.\installer\build-installers.ps1
+
 # Show the settings window on startup
 $env:MICMUTE_SHOW_SETTINGS='1'; cargo run
 
@@ -156,5 +160,7 @@ Detailed notes: `docs/gpui-kit-0.11-notes.md`.
 ## CI / release
 
 `.github/workflows/release.yml` runs on a `v*` tag: windows-latest, stable Rust,
-cargo cache, `cargo test`, `cargo build --release`, then uploads
-`target/release/micmute-gpui.exe` and a SHA-256 file with softprops/action-gh-release.
+cargo cache, `cargo test`, `cargo build --release`, WiX 3.14 (downloaded and
+SHA-256 verified) plus NSIS (Chocolatey), `installer/build-installers.ps1`, then
+uploads `target/release/micmute-gpui.exe`, the MSI, the NSIS setup and a SHA-256
+file with softprops/action-gh-release.

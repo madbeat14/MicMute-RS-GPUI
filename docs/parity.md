@@ -29,6 +29,7 @@ GPUI paths are relative to `src/` unless stated otherwise.
 | Run on startup (Task Scheduler, tray/settings sync) | Done | `core/startup.rs`, `model.rs`, tray + System tab |
 | Theme detection (system + overlay background) | Done | `core/theme.rs`, `ui/overlay.rs`, `ui/settings/mod.rs` |
 | Portable single executable | Done | release workflow; `micmute-gpui.exe` |
+| NSIS setup + WiX MSI bundles | Done | `installer/nsis/installer.nsi`, `installer/wix/main.wxs`, `installer/build-installers.ps1`; per-user setup and per-machine MSI, separate identity from the Tauri package, keep `%LOCALAPPDATA%\MicMute`, conditional `MicMuteStartup` task removal |
 
 ## 1. Runtime and backend behaviours
 
@@ -227,10 +228,8 @@ Every id in `frontend/index.html` is listed here.
 
 ## 7. Open gaps (larger than ~100 lines or outside this step)
 
-1. **Installers/bundles**: Tauri ships NSIS/MSI; this port intentionally ships
-   the portable `micmute-gpui.exe` through the new GitHub release workflow.
-2. **Diagnostic binaries** (`diagnostics`, `test_audio_playback`,
+1. **Diagnostic binaries** (`diagnostics`, `test_audio_playback`,
    `test_cx31993`, `test_direct_mute`, `test_meter`, `test_peak`): dev-only
    Tauri tools, not ported. `cargo test` covers the pure logic.
-3. **Settings auto-fit width/height**: intentionally omitted in favor of the
+2. **Settings auto-fit width/height**: intentionally omitted in favor of the
    approved fixed 580x600 scrollable window.

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WiX v3 (3.14) installer source for MicMuteRs GPUI.
+
+  Built by installer/build-installers.ps1, which supplies:
+
+    candle -arch x64 -dVersion=<x.y.z> -dProductName="MicMuteRs GPUI"
+           -dExePath=<target\release\micmute-gpui.exe> -dIconPath=<assets\mic_white.ico>
+
+  The package is deliberately independent from the Tauri "MicMuteRs" package:
+  its own UpgradeCode, install directory, Start Menu folder, shortcuts and
+  Add/Remove Programs entry, so both apps can be installed side by side.
+
+  The scheduled task "MicMuteStartup" is shared with the Tauri build, so the
+  uninstall action only deletes it when its action points at *this* install.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+  <Product Id="*"
+           Name="$(var.ProductName)"
+           Manufacturer="madbeat14"
+           Version="$(var.Version)"
+           Language="1033"
+           UpgradeCode="715E9B42-9A92-41A6-9ED2-7D93D1B7D41C">
+
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perMachine"
+             InstallPrivileges="elevated"
+             Platform="x64" />
+
+    <!-- Refuse to silently downgrade; ARP shows the usual "newer version" error. -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed. Uninstall it before installing this version." />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/madbeat14/MicMute-RS-GPUI" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!--
+      Close a running instance before files are replaced or removed. GPUI has no
+      main window, so a graceful close is tried first and the process is
+      terminated if it does not exit; never prompt for a reboot.
+    -->
+    <util:CloseApplication Id="CloseMicMute"
+                           Target="micmute-gpui.exe"
+                           Description="MicMuteRs GPUI is running. Setup will close it to continue."
+                           CloseMessage="yes"
+                           TerminateProcess="1"
+                           RebootPrompt="no" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="$(var.ProductName)">
+          <Component Id="MainExecutable" Guid="*" Win64="yes">
+            <File Id="MicMuteExe"
+                  Name="micmute-gpui.exe"
+                  Source="$(var.ExePath)"
+                  KeyPath="yes"
+                  Checksum="yes"
+                  Vital="yes" />
+            <RemoveFolder Id="RemoveInstallDir" On="uninstall" />
+          </Component>
+        </Directory>
+      </Directory>
+
+      <Directory Id="ProgramMenuFolder">
+        <Directory Id="ProgramMenuDir" Name="$(var.ProductName)">
+          <Component Id="StartMenuShortcut" Guid="*">
+            <Shortcut Id="StartMenuShortcutLnk"
+                      Name="$(var.ProductName)"
+                      Description="MicMuteRs GPUI microphone mute utility"
+                      Target="[INSTALLDIR]micmute-gpui.exe"
+                      WorkingDirectory="INSTALLDIR"
+                      Icon="AppIcon" />
+            <RemoveFolder Id="RemoveProgramMenuDir" On="uninstall" />
+            <RegistryValue Root="HKCU"
+                           Key="Software\madbeat14\MicMuteRs GPUI"
+                           Name="StartMenuShortcut"
+                           Type="integer"
+                           Value="1"
+                           KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <Feature Id="Complete"
+             Title="$(var.ProductName)"
+             Description="MicMuteRs GPUI application and Start Menu shortcut."
+             Level="1"
+             Display="expand"
+             Absent="disallow">
+      <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="StartMenuShortcut" />
+    </Feature>
+
+    <!--
+      Uninstall only: delete the shared "MicMuteStartup" scheduled task when its
+      action still points at this executable. The Tauri build uses the same task
+      name, so it must never be removed unconditionally.
+
+      The immediate action formats the command line at schedule time (so
+      [INSTALLDIR] becomes the real install path) and passes it to WixQuietExec64
+      as CustomActionData. A missing task or denied access is ignored.
+
+      Keep this value under 255 characters: the CustomAction.Target column is
+      limited to that. [INSTALLDIR] is expanded later, when the value is longer.
+    -->
+    <CustomAction Id="RemoveStartupTask"
+                  BinaryKey="WixCA"
+                  DllEntry="WixQuietExec64"
+                  Execute="deferred"
+                  Impersonate="yes"
+                  Return="ignore" />
+
+    <CustomAction Id="SetRemoveStartupTask"
+                  Property="RemoveStartupTask"
+                  Value="&quot;powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$t=Get-ScheduledTask MicMuteStartup -EA 0; if (($t.Actions.Execute -replace '\x22', '') -ieq '[INSTALLDIR]micmute-gpui.exe') { $t | Unregister-ScheduledTask -Confirm:$false }&quot;" />
+
+    <InstallExecuteSequence>
+      <Custom Action="SetRemoveStartupTask" Before="RemoveStartupTask">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="RemoveStartupTask" After="RemoveFiles">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>
